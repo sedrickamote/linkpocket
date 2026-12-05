@@ -5,13 +5,14 @@ const {requireAuth} = require('../middleware/auth');
 
 const router = express.Router();
 
-router.post('/regsiter', async (req, res) => {
+router.post('/register', async (req, res) => { // POST /api/auth/register (FR-01)
 
     try{
         const full_name = (req.body.full_name || '').trim();
         const email = (req.body.email || '').trim().toLowerCase();
         const password = (req.body.password || '').trim();
 
+// ---------------- all the Input validation -----------------
         if(!full_name || !email || !password){
             return res.status(400).json({error: "Full name, email, and password are required"});
         }
@@ -32,22 +33,23 @@ router.post('/regsiter', async (req, res) => {
         if (existingUser){
             return res.status(400).json({error: "Email is already registered"});
         }
+// -----------------------------------------------------------
 
         const password_hash = await bcrypt.hash(password, 10);
         const result = db
 
         .prepare('INSERT INTO users (fullname, email, password_hash) VALUES (?, ?, ?)')
         .run(full_name, email, password_hash);
-
+        // create a session for the user and store the user id in the session
         req.session.userId = result.lastInsertRowid;
         
+        return res.status(201).json({
+            message: "User registered successfully",
+            user: {id: result.lastInsertRowid, full_name, email}
+        });
 
-        // working in progress
-
-
-    }
-
-
-
-
+        }catch(err){
+            console.error('Register error:', err);
+            return res.status(500).json({error: "Internal server error"});
+        }
 });
