@@ -96,7 +96,9 @@ if (linksContainer) {
 
   function updateThemeIcon() {
     const isDark = document.documentElement.classList.contains("dark");
-    themeToggle.textContent = isDark ? "☀" : "☾";
+    themeToggle.innerHTML = isDark
+      ? `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`
+      : `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
   }
   updateThemeIcon();
 
@@ -225,8 +227,8 @@ if (linksContainer) {
                 <div class="link-domain">${domain}</div>
               </div>
             </a>
-            <button type="button" class="card-btn" data-fav="${l.id}" style="color: ${l.isFavorite ? "#f59e0b" : "var(--text-secondary)"}">
-              ${l.isFavorite ? "★" : "☆"}
+            <button type="button" class="card-btn" data-fav="${l.id}" aria-label="Toggle favorite" style="color: ${l.isFavorite ? "#f59e0b" : "var(--text-secondary)"}">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="${l.isFavorite ? "currentColor" : "none"}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
             </button>
           </div>
           <div class="link-card-footer">

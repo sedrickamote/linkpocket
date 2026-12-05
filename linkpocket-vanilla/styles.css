@@ -383,6 +383,19 @@ html.dark .topbar {
   max-width: 420px;
 }
 
+.topbar-search svg {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-secondary);
+  pointer-events: none;
+}
+
+.topbar-search input {
+  padding-left: 2.25rem;
+}
+
 .topbar-actions {
   display: flex;
   align-items: center;
