@@ -99,7 +99,15 @@ if (linksContainer) {
   const toastRegion = document.getElementById("toast-region");
   const addModalTitle = document.getElementById("add-modal-title");
   const addLinkSubmit = addLinkForm.querySelector('[type="submit"]');
+  const signOutButtons = document.querySelectorAll("[data-sign-out]");
+  const confirmationModal = document.getElementById("confirmation-modal");
+  const confirmationTitle = document.getElementById("confirmation-title");
+  const confirmationMessage = document.getElementById("confirmation-message");
+  const confirmationCancel = document.getElementById("confirmation-cancel");
+  const confirmationAccept = document.getElementById("confirmation-accept");
   let editingLinkId = null;
+  let confirmationResolver = null;
+  let confirmationReturnFocus = null;
 
   function escapeHTML(value = "") {
     return String(value).replace(/[&<>"']/g, (character) => ({
@@ -129,6 +137,59 @@ if (linksContainer) {
     toast.querySelector(".toast-dismiss").addEventListener("click", dismiss);
     timeoutId = setTimeout(dismiss, 4200);
   }
+
+  function requestConfirmation(title, message, acceptLabel) {
+    return new Promise((resolve) => {
+      confirmationResolver = resolve;
+      confirmationReturnFocus = document.activeElement;
+      confirmationTitle.textContent = title;
+      confirmationMessage.textContent = message;
+      confirmationAccept.textContent = acceptLabel;
+      confirmationModal.classList.remove("hidden");
+      confirmationCancel.focus();
+    });
+  }
+
+  function finishConfirmation(confirmed) {
+    if (!confirmationResolver) return;
+    confirmationModal.classList.add("hidden");
+    const resolve = confirmationResolver;
+    confirmationResolver = null;
+    resolve(confirmed);
+    if (confirmationReturnFocus?.isConnected) confirmationReturnFocus.focus();
+    confirmationReturnFocus = null;
+  }
+
+  confirmationCancel.addEventListener("click", () => finishConfirmation(false));
+  confirmationAccept.addEventListener("click", () => finishConfirmation(true));
+  confirmationModal.addEventListener("click", (event) => {
+    if (event.target === confirmationModal) finishConfirmation(false);
+  });
+  confirmationModal.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      finishConfirmation(false);
+    } else if (event.key === "Tab") {
+      const activeButton = document.activeElement;
+      if (event.shiftKey && activeButton === confirmationCancel) {
+        event.preventDefault();
+        confirmationAccept.focus();
+      } else if (!event.shiftKey && activeButton === confirmationAccept) {
+        event.preventDefault();
+        confirmationCancel.focus();
+      }
+    }
+  });
+
+  signOutButtons.forEach((button) => {
+    button.addEventListener("click", async () => {
+      profileToggle.setAttribute("aria-expanded", "false");
+      userMenu.classList.add("hidden");
+      button.focus();
+      const confirmed = await requestConfirmation("Sign out?", "You will be returned to the sign-in screen.", "Sign out");
+      if (confirmed) window.location.href = "index.html";
+    });
+  });
 
   function updateThemeIcon() {
     const isDark = document.documentElement.classList.contains("dark");
@@ -369,12 +430,20 @@ if (linksContainer) {
     });
 
     linksContainer.querySelectorAll("[data-del]").forEach((btn) => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", async () => {
         const id = btn.getAttribute("data-del");
         const deletedLink = links.find((link) => link.id === id);
+        if (!deletedLink) return;
+        const confirmed = await requestConfirmation(
+          `Delete "${deletedLink.title}"?`,
+          "This link will be removed from your library.",
+          "Delete link"
+        );
+        if (!confirmed) return;
+
         links = links.filter((l) => l.id !== id);
         render();
-        if (deletedLink) showToast("Link deleted", `${deletedLink.title} was removed.`);
+        showToast("Link deleted", `${deletedLink.title} was removed.`);
       });
     });
   }

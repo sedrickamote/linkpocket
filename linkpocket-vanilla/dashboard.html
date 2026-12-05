@@ -51,7 +51,12 @@
           <p class="sidebar-section-title">Collections</p>
           <div class="nav-list" id="sidebar-tags"></div>
         </div>
-
+        <div class="sidebar-footer">
+          <button type="button" class="sidebar-sign-out" data-sign-out>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg>
+            <span>Sign out</span>
+          </button>
+        </div>
       </aside>
 
       <div class="main-area">
@@ -71,7 +76,7 @@
               </button>
               <div id="user-menu" class="user-menu hidden">
                 <div class="user-menu-account"><span>Workspace</span><strong>Personal</strong></div>
-                <a href="index.html" class="user-menu-logout">Log out</a>
+                <button type="button" id="sign-out-button" class="user-menu-logout" data-sign-out>Sign out</button>
               </div>
             </div>
           </div>
@@ -146,6 +151,18 @@
           </div>
         </form>
       </div>
+    </div>
+
+    <div id="confirmation-modal" class="modal-backdrop hidden confirmation-backdrop">
+      <section class="confirmation-box" role="alertdialog" aria-modal="true" aria-labelledby="confirmation-title" aria-describedby="confirmation-message">
+        <div class="confirmation-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4m0 4h.01"/><path d="M10.3 3.9 2.8 17a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3l-7.5-13.1a2 2 0 0 0-3.4 0Z"/></svg></div>
+        <h2 id="confirmation-title">Confirm action</h2>
+        <p id="confirmation-message"></p>
+        <div class="confirmation-actions">
+          <button type="button" id="confirmation-cancel" class="btn-secondary">Cancel</button>
+          <button type="button" id="confirmation-accept" class="btn-danger">Confirm</button>
+        </div>
+      </section>
     </div>
 
     <script src="app.js"></script>
