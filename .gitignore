@@ -1,0 +1,13 @@
+#ignore file type only not the whole folder
+database/*.sqlite
+database/*.sqlite3
+database/*.sql
+database/*.db
+
+node_modules/
+
+# optional 
+dist/
+
+.env
+
