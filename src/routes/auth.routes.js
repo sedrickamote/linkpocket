@@ -84,23 +84,11 @@ router.post('/login', async (req, res)=>{
             // Increment failed attempts
             const failedAttempts = user.failed_attempts + 1;
             let lockedUntil = user.locked_until;
-
+        }
     //  -----------------------------------------------------------
+        }
 
 
-
-
-    }
-
-
-
-
-
-
-
-
-
-
-
+    
 
 });
