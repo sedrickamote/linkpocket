@@ -38,7 +38,7 @@ router.post('/register', async (req, res) => { // POST /api/auth/register (FR-01
         const password_hash = await bcrypt.hash(password, 10);
         const result = db
 
-        .prepare('INSERT INTO users (fullname, email, password_hash) VALUES (?, ?, ?)')
+        .prepare('INSERT INTO users (full_name, email, password_hash) VALUES (?, ?, ?)')
         .run(full_name, email, password_hash);
         // create a session for the user and store the user id in the session
         req.session.userId = result.lastInsertRowid;
@@ -52,4 +52,55 @@ router.post('/register', async (req, res) => { // POST /api/auth/register (FR-01
             console.error('Register error:', err);
             return res.status(500).json({error: "Internal server error"});
         }
+});
+
+router.post('/login', async (req, res)=>{
+
+    try{
+        const email = (req.body.email || '').trim().toLowerCase();
+        const password = req.body.password || '';
+    // ---------------- all the Input validation -----------------
+        if(!email || !password){
+            return res.status(400).json({error: "Email and password are required"});
+        }
+
+        const user = db
+        .prepare('SELECT id, full_name, email, password_hash, failed_attempts, locked_until FROM users WHERE email = ?')
+        .get(email); // finding user by email
+
+        if(!user){
+            return res.status(401).json({error: "Invalid user credentials"});
+        }
+
+        // Check if the account is locked
+        if (user.locked_until && user.locked_until > Date.now()){
+            const minutesLeft = Math.ceil((user.locked_until - Date.now()) / 60000);
+            return res.status(429).json // working in progress
+        }
+
+
+        const passwordMatch = await bcrypt.compare(password, user.password_hash);
+        if (!passwordMatch){
+            // Increment failed attempts
+            const failedAttempts = user.failed_attempts + 1;
+            let lockedUntil = user.locked_until;
+
+    //  -----------------------------------------------------------
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
 });

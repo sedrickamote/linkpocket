@@ -55,13 +55,14 @@ CREATE TABLE IF NOT EXISTS categories (
   CREATE INDEX IF NOT EXISTS idx_links_created_at ON links(created_at);
   CREATE INDEX IF NOT EXISTS idx_link_tags_tag_id ON link_tags(tag_id);
 
-
 CREATE TABLE IF NOT EXISTS users (
- id INTEGER PRIMARY KEY AUTOINCREMENT,
- fullname TEXT NOT NULL,
- email TEXT NOT NULL UNIQUE COLLATE NOCASE,
- password_hash TEXT NOT NULL,
- created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  full_name TEXT NOT NULL,
+  email TEXT UNIQUE NOT NULL,
+  password_hash TEXT NOT NULL,
+  failed_attempts INTEGER DEFAULT 0,
+  locked_until INTEGER,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
 `);
