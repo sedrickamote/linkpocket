@@ -1,0 +1,53 @@
+const express = require('express');
+const bcrypt = require('bcrypt');
+const db = require('../config/db');
+const {requireAuth} = require('../middleware/auth');
+
+const router = express.Router();
+
+router.post('/regsiter', async (req, res) => {
+
+    try{
+        const full_name = (req.body.full_name || '').trim();
+        const email = (req.body.email || '').trim().toLowerCase();
+        const password = (req.body.password || '').trim();
+
+        if(!full_name || !email || !password){
+            return res.status(400).json({error: "Full name, email, and password are required"});
+        }
+
+        if (/\d/.test(full_name) || full_name.length < 3){
+            return res.status(400).json({error: "Full name must be at least 3 characters long and cannot contain numbers"});
+        }
+
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+            return res.status(400).json({error: "Invalid email format"});
+        }
+
+        if(password.length < 8){
+            return res.status(400).json({error: "Password must be at least 8 characters long"});
+        }
+
+        const existingUser = db.prepare('SELECT id FROM users WHERE email = ?').get(email);
+        if (existingUser){
+            return res.status(400).json({error: "Email is already registered"});
+        }
+
+        const password_hash = await bcrypt.hash(password, 10);
+        const result = db
+
+        .prepare('INSERT INTO users (fullname, email, password_hash) VALUES (?, ?, ?)')
+        .run(full_name, email, password_hash);
+
+        req.session.userId = result.lastInsertRowid;
+        
+
+        // working in progress
+
+
+    }
+
+
+
+
+});
