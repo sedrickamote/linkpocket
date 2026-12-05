@@ -4,12 +4,6 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>LinkPocket — Dashboard</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
@@ -76,10 +70,10 @@
             <input type="text" id="search-input" placeholder="Search saved links... (⌘K)" />
           </div>
           <div class="topbar-actions">
-            <button type="button" id="theme-toggle" class="btn-icon" title="Toggle Light/Dark Mode">
-              ☾
+            <button type="button" id="theme-toggle" class="btn-icon" title="Toggle Light/Dark Mode" aria-label="Toggle light or dark appearance">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.9 13A8.5 8.5 0 0 1 11 3.1 8.5 8.5 0 1 0 20.9 13Z"/></svg>
             </button>
-            <button type="button" id="open-add-modal" class="btn-add">+ Add Link</button>
+            <button type="button" id="open-add-modal" class="btn-add"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add Link</span></button>
           </div>
         </header>
 
@@ -90,8 +84,8 @@
               <p id="view-count">0 saved links</p>
             </div>
             <div class="view-toggle">
-              <button type="button" id="view-grid" class="active">Grid</button>
-              <button type="button" id="view-list">List</button>
+              <button type="button" id="view-grid" class="active"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Grid</span></button>
+              <button type="button" id="view-list"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span>List</span></button>
             </div>
           </div>
 
@@ -122,7 +116,7 @@
       <div class="modal-box animate-scale-in">
         <div class="modal-header">
           <h2 style="font-size: 1.1rem; font-weight: 600;">Add Link</h2>
-          <button type="button" id="close-add-modal" class="card-btn">✕</button>
+          <button type="button" id="close-add-modal" class="card-btn modal-close" aria-label="Close"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg></button>
         </div>
         <form id="add-link-form">
           <div class="form-group">

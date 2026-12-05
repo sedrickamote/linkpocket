@@ -138,7 +138,7 @@ if (linksContainer) {
       .map(
         (tag) => `
         <button type="button" class="nav-item ${selectedTag === tag ? "active" : ""}" data-tag="${tag}">
-          <span>#${tag}</span>
+          <span>${tag}</span>
         </button>`
       )
       .join("");
@@ -168,7 +168,7 @@ if (linksContainer) {
       tags
         .map(
           (t) =>
-            `<button type="button" class="pill ${selectedTag === t ? "active" : ""}" data-tag-pill="${t}">#${t}</button>`
+            `<button type="button" class="pill ${selectedTag === t ? "active" : ""}" data-tag-pill="${t}">${t}</button>`
         )
         .join("");
 
@@ -234,8 +234,8 @@ if (linksContainer) {
           <div class="link-card-footer">
             <div>${l.tag ? `<span class="tag-badge">${l.tag}</span>` : ""}</div>
             <div class="card-actions">
-              <button type="button" class="card-btn" data-copy="${l.url}">Copy</button>
-              <button type="button" class="card-btn delete" data-del="${l.id}">Delete</button>
+              <button type="button" class="card-btn" data-copy="${l.url}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg><span>Copy link</span></button>
+              <button type="button" class="card-btn delete" data-del="${l.id}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m3 0-.8 14H5.8L5 6m4 4v6m6-6v6"/></svg><span>Delete</span></button>
             </div>
           </div>
         </div>`;
@@ -253,8 +253,9 @@ if (linksContainer) {
     linksContainer.querySelectorAll("[data-copy]").forEach((btn) => {
       btn.addEventListener("click", async () => {
         await navigator.clipboard.writeText(btn.getAttribute("data-copy"));
-        btn.textContent = "Copied";
-        setTimeout(() => (btn.textContent = "Copy"), 1200);
+        const label = btn.querySelector("span");
+        label.textContent = "Copied";
+        setTimeout(() => (label.textContent = "Copy link"), 1200);
       });
     });
 
