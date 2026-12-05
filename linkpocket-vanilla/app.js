@@ -85,6 +85,9 @@ if (linksContainer) {
   let viewMode = "grid";
 
   const themeToggle = document.getElementById("theme-toggle");
+  const profileControl = document.querySelector(".profile-control");
+  const profileToggle = document.getElementById("profile-toggle");
+  const userMenu = document.getElementById("user-menu");
   const searchInput = document.getElementById("search-input");
   const viewGridBtn = document.getElementById("view-grid");
   const viewListBtn = document.getElementById("view-list");
@@ -93,6 +96,39 @@ if (linksContainer) {
   const closeAddModal = document.getElementById("close-add-modal");
   const cancelAddModal = document.getElementById("cancel-add-modal");
   const addLinkForm = document.getElementById("add-link-form");
+  const toastRegion = document.getElementById("toast-region");
+  const addModalTitle = document.getElementById("add-modal-title");
+  const addLinkSubmit = addLinkForm.querySelector('[type="submit"]');
+  let editingLinkId = null;
+
+  function escapeHTML(value = "") {
+    return String(value).replace(/[&<>"']/g, (character) => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;",
+    })[character]);
+  }
+
+  function showToast(title, message) {
+    const toast = document.createElement("div");
+    toast.className = "toast-item";
+    toast.setAttribute("role", "status");
+    toast.innerHTML = `<span class="toast-check" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg></span><span class="toast-copy"><strong class="toast-title"></strong><span class="toast-message"></span></span><button type="button" class="toast-dismiss" aria-label="Dismiss notification"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg></button>`;
+    toast.querySelector(".toast-title").textContent = title;
+    toast.querySelector(".toast-message").textContent = message;
+    toastRegion.append(toast);
+
+    let timeoutId;
+    const dismiss = () => {
+      clearTimeout(timeoutId);
+      toast.classList.add("is-leaving");
+      setTimeout(() => toast.remove(), 180);
+    };
+    toast.querySelector(".toast-dismiss").addEventListener("click", dismiss);
+    timeoutId = setTimeout(dismiss, 4200);
+  }
 
   function updateThemeIcon() {
     const isDark = document.documentElement.classList.contains("dark");
@@ -108,12 +144,55 @@ if (linksContainer) {
     updateThemeIcon();
   });
 
+  profileToggle.addEventListener("click", () => {
+    const isOpen = profileToggle.getAttribute("aria-expanded") === "true";
+    profileToggle.setAttribute("aria-expanded", String(!isOpen));
+    userMenu.classList.toggle("hidden", isOpen);
+  });
+
+  document.addEventListener("click", (event) => {
+    if (!profileControl.contains(event.target)) {
+      profileToggle.setAttribute("aria-expanded", "false");
+      userMenu.classList.add("hidden");
+    }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && profileToggle.getAttribute("aria-expanded") === "true") {
+      profileToggle.setAttribute("aria-expanded", "false");
+      userMenu.classList.add("hidden");
+      profileToggle.focus();
+    }
+  });
+
   function getDomain(url) {
     try {
       return new URL(url).hostname.replace(/^www\./, "");
     } catch {
       return url;
     }
+  }
+
+  function startEditLink(id) {
+    const link = links.find((item) => item.id === id);
+    if (!link) return;
+    editingLinkId = link.id;
+    document.getElementById("link-url").value = link.url;
+    document.getElementById("link-title").value = link.title;
+    document.getElementById("link-tag").value = link.tag || "";
+    document.getElementById("link-description").value = link.description || "";
+    addModalTitle.textContent = "Edit Link";
+    addLinkSubmit.textContent = "Save Changes";
+    addModal.classList.remove("hidden");
+    document.getElementById("link-url").focus();
+  }
+
+  function startAddLink() {
+    editingLinkId = null;
+    addLinkForm.reset();
+    addModalTitle.textContent = "Add Link";
+    addLinkSubmit.textContent = "Save Link";
+    addModal.classList.remove("hidden");
   }
 
   function render() {
@@ -137,8 +216,8 @@ if (linksContainer) {
     sidebarTags.innerHTML = tags
       .map(
         (tag) => `
-        <button type="button" class="nav-item ${selectedTag === tag ? "active" : ""}" data-tag="${tag}">
-          <span>${tag}</span>
+        <button type="button" class="nav-item ${selectedTag === tag ? "active" : ""}" data-tag="${escapeHTML(tag)}">
+          <span class="nav-item-label"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V4h9l8.6 8.6a.6.6 0 0 1 0 .8Z"/><circle cx="7.5" cy="8.5" r="1"/></svg>${escapeHTML(tag)}</span>
         </button>`
       )
       .join("");
@@ -168,7 +247,7 @@ if (linksContainer) {
       tags
         .map(
           (t) =>
-            `<button type="button" class="pill ${selectedTag === t ? "active" : ""}" data-tag-pill="${t}">${t}</button>`
+            `<button type="button" class="pill ${selectedTag === t ? "active" : ""}" data-tag-pill="${escapeHTML(t)}">${escapeHTML(t)}</button>`
         )
         .join("");
 
@@ -199,7 +278,8 @@ if (linksContainer) {
       return (
         l.title.toLowerCase().includes(q) ||
         l.url.toLowerCase().includes(q) ||
-        (l.tag && l.tag.toLowerCase().includes(q))
+        (l.tag && l.tag.toLowerCase().includes(q)) ||
+        (l.description && l.description.toLowerCase().includes(q))
       );
     });
 
@@ -217,8 +297,12 @@ if (linksContainer) {
     linksContainer.innerHTML = filtered
       .map((l) => {
         const domain = getDomain(l.url);
+        const description = l.description?.trim();
+        const safeUrl = escapeHTML(l.url);
+        const safeId = escapeHTML(l.id);
+        const safeTitle = escapeHTML(l.title);
         return `
-        <div class="link-card">
+        <article class="link-card">
           <div class="link-card-top">
             <a class="link-card-main" href="${l.url}" target="_blank" rel="noopener noreferrer">
               <img class="favicon" src="https://www.google.com/s2/favicons?domain=${domain}&sz=64" alt="" />
@@ -235,10 +319,31 @@ if (linksContainer) {
             <div>${l.tag ? `<span class="tag-badge">${l.tag}</span>` : ""}</div>
             <div class="card-actions">
               <button type="button" class="card-btn" data-copy="${l.url}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg><span>Copy link</span></button>
+              <button type="button" class="card-btn" data-edit="${l.id}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg><span>Edit</span></button>
               <button type="button" class="card-btn delete" data-del="${l.id}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m3 0-.8 14H5.8L5 6m4 4v6m6-6v6"/></svg><span>Delete</span></button>
             </div>
           </div>
-        </div>`;
+          <section class="link-preview" aria-label="Complete link information">
+            <div class="preview-heading">
+              <img class="preview-favicon" src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64" alt="" />
+              <div class="preview-heading-text"><h2>${safeTitle}</h2><p>${escapeHTML(domain)}</p></div>
+              <span class="preview-star" aria-label="${l.isFavorite ? "Favorite" : "Not a favorite"}"><svg width="19" height="19" viewBox="0 0 24 24" fill="${l.isFavorite ? "currentColor" : "none"}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
+            </div>
+            <div class="preview-meta">
+              ${l.tag ? `<span class="tag-badge">${escapeHTML(l.tag)}</span>` : ""}
+              <span class="preview-status ${l.isUnread ? "unread" : "read"}">${l.isUnread ? "Unread" : "Read"}</span>
+            </div>
+            <a class="preview-url" href="${safeUrl}" target="_blank" rel="noopener noreferrer">${safeUrl}</a>
+            <div class="preview-description"><strong>Description</strong><p>${description ? escapeHTML(description) : "No description added."}</p></div>
+            <div class="preview-actions">
+              <button type="button" class="card-btn" data-copy="${safeUrl}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg><span>Copy link</span></button>
+              <button type="button" class="card-btn" data-fav="${safeId}">${l.isFavorite ? "Remove favorite" : "Add to favorites"}</button>
+              <button type="button" class="card-btn" data-edit="${safeId}">Edit</button>
+              <button type="button" class="card-btn delete" data-del="${safeId}">Delete</button>
+              <a class="preview-open" href="${safeUrl}" target="_blank" rel="noopener noreferrer">Open link</a>
+            </div>
+          </section>
+        </article>`;
       })
       .join("");
 
@@ -248,6 +353,10 @@ if (linksContainer) {
         links = links.map((l) => (l.id === id ? { ...l, isFavorite: !l.isFavorite } : l));
         render();
       });
+    });
+
+    linksContainer.querySelectorAll("[data-edit]").forEach((btn) => {
+      btn.addEventListener("click", () => startEditLink(btn.getAttribute("data-edit")));
     });
 
     linksContainer.querySelectorAll("[data-copy]").forEach((btn) => {
@@ -262,8 +371,10 @@ if (linksContainer) {
     linksContainer.querySelectorAll("[data-del]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const id = btn.getAttribute("data-del");
+        const deletedLink = links.find((link) => link.id === id);
         links = links.filter((l) => l.id !== id);
         render();
+        if (deletedLink) showToast("Link deleted", `${deletedLink.title} was removed.`);
       });
     });
   }
@@ -283,6 +394,14 @@ if (linksContainer) {
     render();
   });
 
+  document.addEventListener("keydown", (event) => {
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+      event.preventDefault();
+      searchInput.focus();
+      searchInput.select();
+    }
+  });
+
   viewGridBtn.addEventListener("click", () => {
     viewMode = "grid";
     viewGridBtn.classList.add("active");
@@ -298,7 +417,7 @@ if (linksContainer) {
   });
 
   const closeModal = () => addModal.classList.add("hidden");
-  openAddModal.addEventListener("click", () => addModal.classList.remove("hidden"));
+  openAddModal.addEventListener("click", startAddLink);
   closeAddModal.addEventListener("click", closeModal);
   cancelAddModal.addEventListener("click", closeModal);
 
@@ -307,19 +426,38 @@ if (linksContainer) {
     const rawUrl = document.getElementById("link-url").value.trim();
     const title = document.getElementById("link-title").value.trim();
     const tag = document.getElementById("link-tag").value.trim();
+    const description = document.getElementById("link-description").value.trim();
     if (!rawUrl) return;
     const url = /^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`;
-    links.unshift({
-      id: String(Date.now()),
-      title: title || url,
-      url,
-      tag: tag || undefined,
-      isFavorite: false,
-      isUnread: true,
-    });
+    const nextTitle = title || url;
+    let toastTitle;
+    let toastMessage;
+
+    if (editingLinkId) {
+      links = links.map((link) => link.id === editingLinkId
+        ? { ...link, title: nextTitle, url, tag: tag || undefined, description: description || undefined }
+        : link);
+      toastTitle = "Link updated";
+      toastMessage = `${nextTitle} was saved.`;
+    } else {
+      links.unshift({
+        id: String(Date.now()),
+        title: nextTitle,
+        url,
+        tag: tag || undefined,
+        description: description || undefined,
+        isFavorite: false,
+        isUnread: true,
+      });
+      toastTitle = "Link created";
+      toastMessage = `${nextTitle} was added to your library.`;
+    }
+
+    editingLinkId = null;
     addLinkForm.reset();
     closeModal();
     render();
+    showToast(toastTitle, toastMessage);
   });
 
   render();
