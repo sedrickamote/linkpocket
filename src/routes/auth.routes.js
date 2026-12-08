@@ -178,3 +178,49 @@ router.put('/profile', requireAuth, async (req, res) => { // PUT /api/auth/profi
         return res.status(500).json({ error: 'Failed to update password' })
     }
 });
+
+router.delete('/account', requireAuth, async (req, res) => {
+    try {
+        const userId = req.session.userId;
+        const password = req.body.password || '';
+
+        if (!password) {
+            return res.status(400).json({
+                error: 'Password required to delete account'
+            })
+        }
+
+        const user = db
+            .prepare('SELECT id, password_hash FROM users WHERE id = ?')
+            .get(userId)
+
+        if (!user) {
+            return res.status(404).json({
+                error: 'user not found!'
+            })
+        }
+
+        const valid = await bcrypt.compare(password, user.password_hash)
+        if (!valid) {
+            return res.status(401).json({
+                error: 'incorrect password'
+            })
+        }
+
+        db.prepare('DELETE FROM users WHERE id = ?').run(userId);
+
+        req.destroy.session(() => {
+            res.clearCookie('connect.sid');
+            return res.json({
+                message: 'Account deleted successfully.'
+            })
+        })
+
+    } catch (e) {
+        console.error('faild to delete account', e)
+        return res.status(500).json({
+            error: 'failed to delete account'
+        })
+    }
+
+});
