@@ -4,6 +4,7 @@ const db = require('../config/db');
 const { requireAuth } = require('../middleware/auth');
 
 const router = express.Router();
+const minPassword = 8;
 
 router.post('/register', async (req, res) => { // POST /api/auth/register (FR-01)
 
@@ -25,7 +26,7 @@ router.post('/register', async (req, res) => { // POST /api/auth/register (FR-01
             return res.status(400).json({ error: "Invalid email format" });
         }
 
-        if (password.length < 8) {
+        if (password.length < minPassword) {
             return res.status(400).json({ error: "Password must be at least 8 characters long" });
         }
 
@@ -54,7 +55,7 @@ router.post('/register', async (req, res) => { // POST /api/auth/register (FR-01
     }
 });
 
-router.post('/login', async (req, res) => {
+router.post('/login', async (req, res) => { // POST /api/auth/login (FR-02)
 
     try {
         const email = (req.body.email || '').trim().toLowerCase();
@@ -113,4 +114,67 @@ router.post('/login', async (req, res) => {
         return res.status(500).json({ error: 'Faild to log in.' })
     }
 
+});
+
+router.post('/logout', (req, res) => { // POST /api/auth/logout (FR-02)
+
+
+    req.session.destroy((err) => {
+        if (err)
+            return res.status(500).json({ error: 'Failed to logout' })
+    })
+
+    res.clearCookie('connect.sid'); // connect to express session id
+
+    return res.json({ message: 'Logout successfully' })
+
+});
+
+router.get('/me', requireAuth, (req, res) => { // GET /api/auth/me (Current logged-in user)
+
+    const user = db
+        .prepare('SELECT id, full_name, email, created_at FROM users WHERE id = ?')
+        .get(req.session.userId)
+
+    if (!user) {
+        return res.status(404).json({ error: 'User not found' })
+    }
+
+    return res.json({ user });
+
+});
+
+router.put('/profile', requireAuth, async (req, res) => { // PUT /api/auth/profile - only password can be edited, name and email are permanent
+    try {
+        const userId = req.session.userId;
+        const { currentPass, newPass } = req.body;
+
+        const user = db
+            .prepare('SELECT id, password_hash FROM users WHERE id = ?')
+            .get(userId);
+
+        if (!user) {
+            return res.status(404).json({ error: 'User not found' })
+        }
+
+        if (newPass.length < minPassword) {
+            return res.status(400).json({ error: 'Password must be at least 6 characters.' })
+        }
+
+        const valid = await bcrypt.compare(currentPass, user.password_hash);
+        if (!valid) {
+            return res.status(401).json({ error: 'Current Password is incorrect' })
+        }
+
+        const nextPassHash = await bcrypt.hash(newPass, 10);
+
+        db.prepare('UPDATE users SET password_hash = ? WHERE id = ?')
+            .run(nextPassHash, userId);
+
+        return res.json({ message: 'Password update successfully!' })
+
+    } catch (e) {
+        console.error('update password error', e) // the message first for ease to read
+        return res.status(500).json({ error: 'Failed to update password' })
+    }
 });
