@@ -5,13 +5,35 @@ const { requireAuth } = require('../middleware/auth');
 
 const router = express.Router();
 const minPassword = 8;
+const maxPassowrd = 72; // in bcrypt max input is 72 UTF-8 bytes
+const max_failed_attempts = 5;
+const lock_dur_ms = 5 * 60 * 1000; // 5 mnts
+const DUMMY_HASH = bcrypt.hashSync('dummy-timing-protection', 10); // timing attack protection
+
+function toString(value) { // safety holder for value
+    return typeof value === 'string' ? value : '';
+}
+
+function regenerateSession(req, userId) { //generate new session id after login
+    return new Promise((resolve, reject) => {
+        req.session.regenerate((err) => {
+            if (err)
+                return reject(err);
+            req.session.userId = userId;
+
+            resolve();
+        })
+    })
+}
 
 router.post('/register', async (req, res) => { // POST /api/auth/register (FR-01)
 
     try {
-        const full_name = (req.body.full_name || '').trim();
-        const email = (req.body.email || '').trim().toLowerCase();
-        const password = (req.body.password || '').trim();
+        const body = req.body || {}; // fallback if the request has not contain body
+
+        const full_name = toString(body.full_name).trim();
+        const email = toString(body.email).trim().toLowerCase();
+        const password = toString(body.password);
 
         // ---------------- all the Input validation -----------------
         if (!full_name || !email || !password) {
@@ -28,6 +50,13 @@ router.post('/register', async (req, res) => { // POST /api/auth/register (FR-01
 
         if (password.length < minPassword) {
             return res.status(400).json({ error: "Password must be at least 8 characters long" });
+        }
+
+        // adding bytes limit
+        if (Buffer.byteLength(password, 'utf-8') > maxPassowrd) {
+            return res.status().json({
+                error: `password cannot exceed ${maxPassowrd} character`
+            })
         }
 
         const existingUser = db.prepare('SELECT id FROM users WHERE email = ?').get(email);
@@ -50,11 +79,16 @@ router.post('/register', async (req, res) => { // POST /api/auth/register (FR-01
         });
 
     } catch (err) {
+        if (err.code === 'SQLITE_CONSTRAINT_UNIQUE') {
+            return res.status(409).json({
+                error: 'Email already registered'
+            })
+        }
         console.error('Register error:', err);
         return res.status(500).json({ error: "Internal server error" });
     }
 });
-
+// current line for debugging
 router.post('/login', async (req, res) => { // POST /api/auth/login (FR-02)
 
     try {
