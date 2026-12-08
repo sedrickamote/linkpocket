@@ -179,7 +179,7 @@ router.put('/profile', requireAuth, async (req, res) => { // PUT /api/auth/profi
     }
 });
 
-router.delete('/account', requireAuth, async (req, res) => {
+router.delete('/account', requireAuth, async (req, res) => { // DELETE /api/auth/account (Section 6.3)
     try {
         const userId = req.session.userId;
         const password = req.body.password || '';
