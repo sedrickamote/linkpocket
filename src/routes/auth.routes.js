@@ -2,6 +2,7 @@ const express = require('express');
 const bcrypt = require('bcrypt');
 const db = require('../config/db');
 const { requireAuth } = require('../middleware/auth');
+const { use } = require('react');
 
 const router = express.Router();
 const minPassword = 8;
@@ -142,15 +143,20 @@ router.post('/login', async (req, res) => { // POST /api/auth/login (FR-02)
         } // end of passwordMatch
 
         // success reset and login
-        const noViolation = db.prepare(`UPDATE users SET failed_attempts = 0, lock_until = NULL WHERE id = ?`).run(user.id);
-        req.session.userId = user.id
+        db.prepare(`UPDATE users SET failed_attempts = 0, lock_until = NULL WHERE id = ?`).run(user.id);
+
+        await regenerateSession(req, user.id);
+
+        return res.json({
+            message: 'login successfully',
+            user: { id: user.id, full_name: user.full_name, email: user.email }
+        })
 
     }//  -----------------------------------------------------------
     catch (e) {
         console.error('Login error', e);
         return res.status(500).json({ error: 'Faild to log in.' })
     }
-
 });
 
 router.post('/logout', (req, res) => { // POST /api/auth/logout (FR-02)
