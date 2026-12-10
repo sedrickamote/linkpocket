@@ -104,6 +104,7 @@ router.post('/login', async (req, res) => { // POST /api/auth/login (FR-02)
             .get(email); // finding user by email
 
         if (!user) {
+            await bcrypt.compare(password.slice(0, maxPassowrd), DUMMY_HASH);
             return res.status(401).json({ error: "Invalid user credentials" });
         }
 
@@ -114,23 +115,25 @@ router.post('/login', async (req, res) => { // POST /api/auth/login (FR-02)
         }
 
         // if lock expired reset the counter
+        let currentFailedAttempts = user.failedAttempts || 0;
         if (user.lockedUntil && user.lockedUntil <= Date.now()) {
-            noViolation // find this variable to know the value
-            user.failedAttempts = 0
+            db.prepare('UPDATE users SET failed_attempts = 0, locked_until = NULL WHERE id = ?')
+                .run(user.id)
+            currentFailedAttempts = 0;
         }
 
-        const passwordMatch = await bcrypt.compare(password, user.password_hash);
+        const passwordMatch = Buffer.byteLength(password, 'utf-8') <= maxPassowrd && (await bcrypt.compare(password, user.password_hash));
 
         if (!passwordMatch) {
             // Increment failed attempts
-            const failedAttempts = (user.failed_attempts || 0) + 1;
+            const failedAttempts = currentFailedAttempts + 1;
 
-            if (failedAttempts >= 5) {
-                const lockedUntil = Date.now() + 5 * 60 * 1000; // 5 minutes formula
+            if (failedAttempts >= max_failed_attempts) {
+                const lockedUntil = Date.now() + lock_dur_ms; // 5 minutes 
                 db.prepare(
                     'UPDATE users SET failed_attempts = ?, lock_until = ? WHERE id = ?'
                 ).run(failedAttempts, lockedUntil, user.id); // updating the value in order
-                return res.status(429).json({ error: 'Max of 5 attempts only' });
+                return res.status(429).json({ error: 'Too many failed attempts' });
             }
 
             db.prepare('UPDATE users SET failed_attempts = ? WHERE id = ?')
