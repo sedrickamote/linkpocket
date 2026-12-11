@@ -30,6 +30,7 @@ function regenerateSession(req, userId) { //generate new session id after login
 router.post('/register', async (req, res) => { // POST /api/auth/register (FR-01)
 
     try {
+        const userId = req.session.userId;
         const body = req.body || {}; // fallback if the request has not contain body
 
         const full_name = toString(body.full_name).trim();
@@ -89,7 +90,7 @@ router.post('/register', async (req, res) => { // POST /api/auth/register (FR-01
         return res.status(500).json({ error: "Internal server error" });
     }
 });
-// current line for debugging
+// current line for debugging`
 router.post('/login', async (req, res) => { // POST /api/auth/login (FR-02)
 
     try {
@@ -164,6 +165,7 @@ router.post('/logout', (req, res) => { // POST /api/auth/logout (FR-02)
 
     req.session.destroy((err) => {
         if (err)
+            console.error('Logout error', err);
             return res.status(500).json({ error: 'Failed to logout' })
     })
 
@@ -190,30 +192,45 @@ router.get('/me', requireAuth, (req, res) => { // GET /api/auth/me (Current logg
 router.put('/profile', requireAuth, async (req, res) => { // PUT /api/auth/profile - only password can be edited, name and email are permanent
     try {
         const userId = req.session.userId;
-        const { currentPass, newPass } = req.body;
+        const body = req.body || {};
+        const currentPass = toString(body.currentPass);
+        const newPass = toString(body.newPass);
 
         const user = db
             .prepare('SELECT id, password_hash FROM users WHERE id = ?')
             .get(userId);
+
+
+        if(!currentPass || !newPass){
+            return res.status(400).json({ error: 'Current password and new password are required' })
+        }
 
         if (!user) {
             return res.status(404).json({ error: 'User not found' })
         }
 
         if (newPass.length < minPassword) {
-            return res.status(400).json({ error: 'Password must be at least 6 characters.' })
+            return res.status(400).json({ error: `Password must be at least ${minPassword} characters.` })
         }
 
-        const valid = await bcrypt.compare(currentPass, user.password_hash);
+        if (Buffer.byteLength(newPass, 'utf8') > maxPassword) {
+            return res.status(400).json({ error: `Password cannot exceed ${maxPassword} characters.` })
+        }
+
+        const valid = Buffer.byteLength(currentPass, 'utf8') <= maxPassword && await bcrypt.compare(currentPass, user.password_hash);
         if (!valid) {
             return res.status(401).json({ error: 'Current Password is incorrect' })
         }
 
+        
         const nextPassHash = await bcrypt.hash(newPass, 10);
-
+        
         db.prepare('UPDATE users SET password_hash = ? WHERE id = ?')
-            .run(nextPassHash, userId);
-
+        .run(nextPassHash, userId);
+        
+        await regenerateSession(req, userId);
+        // generate new session id after password change to prevent session fixation attacks
+        // must place before the response to ensure the session is regenerated before sending the response
         return res.json({ message: 'Password update successfully!' })
 
     } catch (e) {
