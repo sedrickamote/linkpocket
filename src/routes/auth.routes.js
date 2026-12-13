@@ -90,7 +90,7 @@ router.post('/register', async (req, res) => { // POST /api/auth/register (FR-01
         return res.status(500).json({ error: "Internal server error" });
     }
 });
-// current line for debugging`
+
 router.post('/login', async (req, res) => { // POST /api/auth/login (FR-02)
 
     try {
@@ -242,12 +242,17 @@ router.put('/profile', requireAuth, async (req, res) => { // PUT /api/auth/profi
 router.delete('/account', requireAuth, async (req, res) => { // DELETE /api/auth/account (Section 6.3)
     try {
         const userId = req.session.userId;
-        const password = req.body.password || '';
+        const body = req.body || {};
+        const password = toString(body.password);
 
         if (!password) {
             return res.status(400).json({
                 error: 'Password required to delete account'
             })
+        }
+
+        if(!password){
+          return res.status(400).json({error:'Password is required to delete account'})
         }
 
         const user = db
@@ -260,20 +265,23 @@ router.delete('/account', requireAuth, async (req, res) => { // DELETE /api/auth
             })
         }
 
-        const valid = await bcrypt.compare(password, user.password_hash)
+        const valid = Buffer.byteLength(password, 'utf8') <= maxPassword && (await bcrypt.compare(password, user.password_hash));
         if (!valid) {
             return res.status(401).json({
-                error: 'incorrect password'
+                error: 'Password is incorrect'
             })
         }
 
         db.prepare('DELETE FROM users WHERE id = ?').run(userId);
 
-        req.destroy.session(() => {
-            res.clearCookie('connect.sid');
-            return res.json({
-                message: 'Account deleted successfully.'
-            })
+        req.destroy.session(() =>{
+          if(err){
+            console.error('Failed to destroy session after account deletion', err)
+          }
+          
+          res.clearCookie('connect.sid'); // clear the session cookie after account deletion
+          return res.json({ message: 'Account deleted successfully' })
+          
         })
 
     } catch (e) {
